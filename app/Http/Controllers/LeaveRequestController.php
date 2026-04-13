@@ -30,6 +30,7 @@ class LeaveRequestController extends Controller
         return Inertia::render('LeaveRequests/Index', [
             'leaveRequests' => $leaveRequests,
             'isHead' => $user->isHead(),
+            'currentUserId' => $user->id,
         ]);
     }
 
@@ -86,6 +87,20 @@ class LeaveRequestController extends Controller
         
         return Inertia::render('LeaveRequests/Edit', [
             'leaveRequest' => $leaveRequest,
+        ]);
+    }
+
+    public function show(LeaveRequest $leaveRequest)
+    {
+        if (Auth::user()->id !== $leaveRequest->employee_id && !Auth::user()->isHead()) {
+            abort(403);
+        }
+
+        $leaveRequest->load('employee', 'approver');
+
+        return Inertia::render('LeaveRequests/Show', [
+            'leaveRequest' => $leaveRequest,
+            'isHead' => Auth::user()->isHead(),
         ]);
     }
 

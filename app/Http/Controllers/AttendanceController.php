@@ -12,6 +12,22 @@ use Carbon\Carbon;
 
 class AttendanceController extends Controller
 {
+    private function ensureCanManageAttendance(): void
+    {
+        if (!Auth::user()->isHead()) {
+            abort(403);
+        }
+    }
+
+    private function ensureCanViewAttendance(Attendance $attendance): void
+    {
+        if (Auth::user()->isHead() || Auth::id() === $attendance->employee_id) {
+            return;
+        }
+
+        abort(403);
+    }
+
     public function index()
     {
         $user = Auth::user();
@@ -37,6 +53,37 @@ class AttendanceController extends Controller
             'employees' => $employees,
             'isHead' => $user->isHead(),
             'todayAttendance' => $todayAttendance,
+        ]);
+    }
+
+    public function create()
+    {
+        $this->ensureCanManageAttendance();
+
+        return Inertia::render('Attendance/Create', [
+            'employees' => Employee::orderBy('name')->get(),
+        ]);
+    }
+
+    public function show(Attendance $attendance)
+    {
+        $attendance->load('employee');
+        $this->ensureCanViewAttendance($attendance);
+
+        return Inertia::render('Attendance/Show', [
+            'attendance' => $attendance,
+            'isHead' => Auth::user()->isHead(),
+        ]);
+    }
+
+    public function edit(Attendance $attendance)
+    {
+        $this->ensureCanManageAttendance();
+        $attendance->load('employee');
+
+        return Inertia::render('Attendance/Edit', [
+            'attendance' => $attendance,
+            'employees' => Employee::orderBy('name')->get(),
         ]);
     }
 
@@ -95,9 +142,7 @@ class AttendanceController extends Controller
 
     public function store(Request $request)
     {
-        if (!Auth::user()->isHead()) {
-            abort(403);
-        }
+        $this->ensureCanManageAttendance();
         
         $validator = Validator::make($request->all(), [
             'employee_id' => 'required|exists:employees,id',
@@ -121,11 +166,39 @@ class AttendanceController extends Controller
             ->with('success', 'Attendance recorded!');
     }
 
+    public function update(Request $request, Attendance $attendance)
+    {
+        $this->ensureCanManageAttendance();
+
+        $validator = Validator::make($request->all(), [
+            'employee_id' => 'required|exists:employees,id',
+            'date' => 'required|date',
+            'check_in_time' => 'nullable|date_format:H:i',
+            'check_out_time' => 'nullable|date_format:H:i|after:check_in_time',
+            'status' => 'required|in:present,absent,late,half_day',
+            'notes' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput();
+        }
+
+        $attendance->update($request->only([
+            'employee_id',
+            'date',
+            'check_in_time',
+            'check_out_time',
+            'status',
+            'notes',
+        ]));
+
+        return redirect()->route('attendance.show', $attendance)
+            ->with('success', 'Attendance updated!');
+    }
+
     public function destroy(Attendance $attendance)
     {
-        if (!Auth::user()->isHead()) {
-            abort(403);
-        }
+        $this->ensureCanManageAttendance();
         
         $attendance->delete();
         

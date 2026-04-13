@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -84,13 +85,25 @@ class AttendanceApiController extends Controller
     
     public function getStatistics()
     {
-        $user = Auth::user();
-        
-        $totalPresent = $user->attendances()->whereIn('status', ['present', 'half_day'])->count();
-        $totalLate = $user->attendances()->where('status', 'late')->count();
-        $totalAbsent = $user->attendances()->where('status', 'absent')->count();
-        $thisMonthPresent = $user->attendances()->whereMonth('date', date('m'))->whereIn('status', ['present', 'half_day'])->count();
-        
+        if (Auth::check()) {
+            $user = Auth::user();
+
+            $totalPresent = $user->attendances()->whereIn('status', ['present', 'half_day'])->count();
+            $totalLate = $user->attendances()->where('status', 'late')->count();
+            $totalAbsent = $user->attendances()->where('status', 'absent')->count();
+            $thisMonthPresent = $user->attendances()
+                ->whereMonth('date', date('m'))
+                ->whereIn('status', ['present', 'half_day'])
+                ->count();
+        } else {
+            $totalPresent = Attendance::whereIn('status', ['present', 'half_day'])->count();
+            $totalLate = Attendance::where('status', 'late')->count();
+            $totalAbsent = Attendance::where('status', 'absent')->count();
+            $thisMonthPresent = Attendance::whereMonth('date', date('m'))
+                ->whereIn('status', ['present', 'half_day'])
+                ->count();
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -98,6 +111,7 @@ class AttendanceApiController extends Controller
                 'total_late' => $totalLate,
                 'total_absent' => $totalAbsent,
                 'this_month_present' => $thisMonthPresent,
+                'total_employees' => Employee::count(),
                 'attendance_rate' => $totalPresent + $totalLate > 0 
                     ? round(($totalPresent / ($totalPresent + $totalLate + $totalAbsent)) * 100, 2)
                     : 0

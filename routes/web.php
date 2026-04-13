@@ -24,14 +24,23 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
     Route::resource('leave-requests', LeaveRequestController::class);
-    Route::put('/leave-requests/{leaveRequest}/status', [LeaveRequestController::class, 'updateStatus'])
-        ->name('leave-requests.update-status');
+    Route::middleware(['role:head,admin'])->group(function () {
+        Route::put('/leave-requests/{leaveRequest}/status', [LeaveRequestController::class, 'updateStatus'])
+            ->name('leave-requests.update-status');
+    });
     
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.check-in');
     Route::post('/attendance/check-out', [AttendanceController::class, 'checkOut'])->name('attendance.check-out');
-    Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
-    Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+    Route::get('/attendance/{attendance}', [AttendanceController::class, 'show'])->name('attendance.show');
+
+    Route::middleware(['role:head,admin'])->group(function () {
+        Route::get('/attendance/create', [AttendanceController::class, 'create'])->name('attendance.create');
+        Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
+        Route::get('/attendance/{attendance}/edit', [AttendanceController::class, 'edit'])->name('attendance.edit');
+        Route::put('/attendance/{attendance}', [AttendanceController::class, 'update'])->name('attendance.update');
+        Route::delete('/attendance/{attendance}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
+    });
     
     Route::middleware(['role:head,admin'])->group(function () {
         Route::resource('employees', EmployeeController::class);

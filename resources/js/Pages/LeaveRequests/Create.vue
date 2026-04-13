@@ -42,6 +42,8 @@ const submit = () => {
                                 <option value="sick">Sick Leave</option>
                                 <option value="personal">Personal Leave</option>
                                 <option value="unpaid">Unpaid Leave</option>
+                                <option value="maternity">Maternity Leave</option>
+                                <option value="paternity">Paternity Leave</option>
                             </select>
                         </div>
                         
